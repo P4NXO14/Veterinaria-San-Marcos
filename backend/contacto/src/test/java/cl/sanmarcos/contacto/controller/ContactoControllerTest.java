@@ -42,11 +42,11 @@ class ContactoControllerTest {
 
     @Test
     void clientePuedeEnviarConsulta() throws Exception {
-        when(autorizacion.exigirCliente("Basic cliente")).thenReturn("cliente@gmail.com");
+        when(autorizacion.exigirCliente("Bearer cliente")).thenReturn("cliente@gmail.com");
         when(service.guardar(any(Contacto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         mockMvc.perform(post("/api/contactos")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isCreated())
@@ -72,12 +72,12 @@ class ContactoControllerTest {
 
     @Test
     void noPermitirCrearConsultasComoPersonal() throws Exception {
-        when(autorizacion.exigirCliente("Basic personal")).thenThrow(
+        when(autorizacion.exigirCliente("Bearer personal")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo clientes")
         );
 
         mockMvc.perform(post("/api/contactos")
-            .header("Authorization","Basic personal")
+            .header("Authorization","Bearer personal")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isForbidden());
@@ -87,11 +87,11 @@ class ContactoControllerTest {
 
     @Test
     void ignorarCorreoCuentaFalsificado() throws Exception {
-        when(autorizacion.exigirCliente("Basic cliente")).thenReturn("cliente@gmail.com");
+        when(autorizacion.exigirCliente("Bearer cliente")).thenReturn("cliente@gmail.com");
         when(service.guardar(any(Contacto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         mockMvc.perform(post("/api/contactos")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isCreated())
@@ -105,11 +105,11 @@ class ContactoControllerTest {
 
     @Test
     void personalPuedeListarTodosLosMensajes() throws Exception {
-        when(autorizacion.exigirPersonal("Basic personal")).thenReturn("personal@sanmarcos.com");
+        when(autorizacion.exigirPersonal("Bearer personal")).thenReturn("personal@sanmarcos.com");
         when(service.listar()).thenReturn(List.of(crearContacto()));
 
         mockMvc.perform(get("/api/contactos")
-            .header("Authorization","Basic personal"))
+            .header("Authorization","Bearer personal"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].id").value(7))
@@ -132,12 +132,12 @@ class ContactoControllerTest {
 
     @Test
     void clienteNoPuedeListarTodosLosMensajes() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
         mockMvc.perform(get("/api/contactos")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
 
         verify(service,never()).listar();
@@ -145,11 +145,11 @@ class ContactoControllerTest {
 
     @Test
     void clientePuedeConsultarSusMensajes() throws Exception {
-        when(autorizacion.exigirCliente("Basic cliente")).thenReturn("cliente@gmail.com");
+        when(autorizacion.exigirCliente("Bearer cliente")).thenReturn("cliente@gmail.com");
         when(service.listarPorCuenta("cliente@gmail.com")).thenReturn(List.of(crearContacto()));
 
         mockMvc.perform(get("/api/contactos/mis-mensajes")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].correoCuenta").value("cliente@gmail.com"));
@@ -162,11 +162,11 @@ class ContactoControllerTest {
         Contacto contacto = crearContacto();
         contacto.setEstado("ATENDIDO");
 
-        when(autorizacion.exigirPersonal("Basic personal")).thenReturn("personal@sanmarcos.com");
+        when(autorizacion.exigirPersonal("Bearer personal")).thenReturn("personal@sanmarcos.com");
         when(service.atender(7L)).thenReturn(contacto);
 
         mockMvc.perform(put("/api/contactos/7")
-            .header("Authorization","Basic personal"))
+            .header("Authorization","Bearer personal"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.estado").value("ATENDIDO"));
 
@@ -175,12 +175,12 @@ class ContactoControllerTest {
 
     @Test
     void clienteNoPuedeMarcarComoAtendido() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
         mockMvc.perform(put("/api/contactos/7")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
 
         verify(service,never()).atender(any(Long.class));
@@ -193,11 +193,11 @@ class ContactoControllerTest {
         contacto.setRespuesta("Respuesta de prueba");
         contacto.setRespondidoPor("personal@sanmarcos.com");
 
-        when(autorizacion.exigirPersonal("Basic personal")).thenReturn("personal@sanmarcos.com");
+        when(autorizacion.exigirPersonal("Bearer personal")).thenReturn("personal@sanmarcos.com");
         when(service.responder(7L,"Respuesta de prueba","personal@sanmarcos.com")).thenReturn(contacto);
 
         mockMvc.perform(put("/api/contactos/7/respuesta")
-            .header("Authorization","Basic personal")
+            .header("Authorization","Bearer personal")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"respuesta\":\"Respuesta de prueba\"}"))
             .andExpect(status().isOk())
@@ -209,12 +209,12 @@ class ContactoControllerTest {
 
     @Test
     void clienteNoPuedeResponderConsultas() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
         mockMvc.perform(put("/api/contactos/7/respuesta")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"respuesta\":\"Respuesta no autorizada\"}"))
             .andExpect(status().isForbidden());
@@ -224,10 +224,10 @@ class ContactoControllerTest {
 
     @Test
     void personalPuedeEliminarMensajes() throws Exception {
-        when(autorizacion.exigirPersonal("Basic personal")).thenReturn("personal@sanmarcos.com");
+        when(autorizacion.exigirPersonal("Bearer personal")).thenReturn("personal@sanmarcos.com");
 
         mockMvc.perform(delete("/api/contactos/7")
-            .header("Authorization","Basic personal"))
+            .header("Authorization","Bearer personal"))
             .andExpect(status().isNoContent());
 
         verify(service).eliminar(7L);
@@ -235,12 +235,12 @@ class ContactoControllerTest {
 
     @Test
     void clienteNoPuedeEliminarMensajes() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
         mockMvc.perform(delete("/api/contactos/7")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
 
         verify(service,never()).eliminar(any(Long.class));

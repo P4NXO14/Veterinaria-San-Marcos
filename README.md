@@ -1,6 +1,6 @@
 # Veterinaria San Marcos - Evaluación Parcial 3
 
-Aplicación web para la gestión de una clínica veterinaria mediante React, TypeScript, Spring Boot, MySQL y Docker Compose
+Aplicación web para la gestión de una clínica veterinaria mediante React, TypeScript, Spring Boot y MySQL
 
 ## 1. Tecnologías utilizadas
 
@@ -13,7 +13,6 @@ Aplicación web para la gestión de una clínica veterinaria mediante React, Typ
 | MySQL 8 | Bases de datos |
 | Flyway | Migraciones SQL |
 | Swagger / OpenAPI | Documentación de API REST |
-| Docker Compose | Ejecución integrada |
 | Vitest y JUnit | Pruebas automatizadas |
 
 ## 2. Arquitectura
@@ -29,7 +28,7 @@ El proyecto contiene seis microservicios independientes, un frontend React y un 
 | Contacto | 8084 | Mensajes de clientes |
 | Servicios | 8085 | Catálogo y servicios destacados |
 | Farmacia | 8086 | Productos, inventario y pedidos |
-| MySQL | 3307 | Seis bases de datos |
+| MySQL | 3306 | Seis bases de datos |
 
 Los roles del sistema son cliente, recepcionista y administrador
 
@@ -45,50 +44,44 @@ Veterinaria-San-Marcos-evaluacion-3-microservicios/
 │   ├── profesionales/
 │   ├── contacto/
 │   ├── servicios/
-│   ├── farmacia/
-│   └── Dockerfile
+│   └── farmacia/
 ├── frontend/
 │   ├── src/
-│   ├── public/
-│   └── Dockerfile
-├── docker/
-│   └── mysql/
-│       └── 01-crear-bases.sql
-├── compose.yaml
-├── docker.env.example
-├── .dockerignore
+│   └── public/
 ├── .gitignore
 └── README.md
 ```
 
 ## 4. Instalación desde cero en otro computador
 
-Estas instrucciones permiten descargar el proyecto directamente desde GitHub y ejecutarlo mediante Docker
-
-No es necesario instalar Java, Maven, Node.js, Vite, MySQL ni Laragon en el computador
+Estas instrucciones permiten descargar el proyecto directamente desde GitHub y ejecutarlo de forma local con Laragon
 
 ### Paso 1 - Instalar los requisitos
 
 Se necesita lo siguiente
 
-- Docker Desktop instalado y funcionando
+- Java 17 con JAVA_HOME configurado
+- Node.js y npm compatibles con la versión de Vite del proyecto
+- Laragon con MySQL 8
 - Git para descargar el repositorio o descargar el ZIP desde GitHub
-- WSL2 y virtualización habilitados cuando Windows lo requiera
-- Conexión a Internet durante la primera construcción
+- Conexión a Internet durante la primera instalación de dependencias
+
+No es necesario instalar Maven de forma independiente, ya que cada microservicio incluye Maven Wrapper
 
 Enlaces de descarga
 
-- Docker: https://www.docker.com/products/docker-desktop/
+- Java: https://adoptium.net/
+- Node.js: https://nodejs.org/
+- Laragon: https://laragon.org/
 - Git: https://git-scm.com/downloads
-
-Abrir Docker Desktop antes de comenzar
 
 En PowerShell comprobar
 
 ```powershell
-docker --version
-docker compose version
-docker info
+java -version
+node -v
+npm -v
+git --version
 ```
 
 ### Paso 2 - Descargar el proyecto
@@ -113,105 +106,102 @@ cd Veterinaria-San-Marcos-evaluacion-3-microservicios
 
 **Importante:** no clonar el repositorio dentro de otra copia del proyecto
 
-Si se utiliza Download ZIP desde GitHub, extraerlo en una carpeta independiente y abrir PowerShell donde se encuentre `compose.yaml`
+Si se utiliza Download ZIP desde GitHub, extraerlo en una carpeta independiente y abrir PowerShell en la carpeta principal del proyecto
 
-### Paso 3 - Crear la configuración de Docker
+### Paso 3 - Iniciar MySQL en Laragon
 
-Desde la carpeta principal ejecutar
+Abrir Laragon, iniciar MySQL e ingresar a HeidiSQL
+
+La configuración local de los seis microservicios utiliza localhost, puerto 3306, usuario root y contraseña vacía
+
+Si la configuración de MySQL es diferente, ajustar las credenciales correspondientes en los archivos application.properties de cada microservicio
+
+### Paso 4 - Crear las bases de datos
+
+Ejecutar las siguientes instrucciones SQL desde HeidiSQL
+
+```sql
+CREATE DATABASE IF NOT EXISTS sanmarcos_usuarios;
+CREATE DATABASE IF NOT EXISTS sanmarcos_reservas;
+CREATE DATABASE IF NOT EXISTS sanmarcos_profesionales;
+CREATE DATABASE IF NOT EXISTS sanmarcos_contacto;
+CREATE DATABASE IF NOT EXISTS sanmarcos_servicios;
+CREATE DATABASE IF NOT EXISTS sanmarcos_farmacia;
+```
+
+Flyway se encarga de crear las tablas, aplicar las migraciones e insertar los datos iniciales al iniciar cada microservicio
+
+Si las bases de datos ya existen, no es necesario eliminarlas ni volver a crearlas
+
+### Paso 5 - Iniciar los microservicios
+
+Abrir una terminal PowerShell independiente para cada microservicio, comenzando desde la carpeta principal del proyecto
+
+**Usuarios**
 
 ```powershell
-Copy-Item .\docker.env.example .\.env.docker
+cd backend\usuarios
+.\mvnw.cmd spring-boot:run
 ```
 
-Este comando crea el archivo `.env.docker` con las variables necesarias para MySQL y las cuentas de demostración
-
-El archivo `docker.env.example` incluye las credenciales académicas utilizadas durante el desarrollo
-
-Las contraseñas deben configurarse antes de inicializar MySQL por primera vez
-
-El archivo `.env.docker` está excluido de Git mediante `.gitignore`
-
-### Paso 4 - Verificar el archivo SQL
-
-Comprobar que exista el archivo encargado de crear las seis bases de datos
+**Reservas**
 
 ```powershell
-Test-Path .\docker\mysql\01-crear-bases.sql
+cd backend\reservas
+.\mvnw.cmd spring-boot:run
 ```
 
-El resultado esperado es
-
-```text
-True
-```
-
-Comprobar que el archivo no esté vacío
+**Profesionales**
 
 ```powershell
-(Get-Item .\docker\mysql\01-crear-bases.sql).Length
+cd backend\profesionales
+.\mvnw.cmd spring-boot:run
 ```
 
-El resultado debe ser mayor que cero
-
-### Paso 5 - Validar Docker Compose
+**Contacto**
 
 ```powershell
-docker compose --env-file .env.docker config --quiet
+cd backend\contacto
+.\mvnw.cmd spring-boot:run
 ```
 
-Si no aparecen errores continuar con la instalación
-
-### Paso 6 - Construir e iniciar la aplicación
-
-En la primera ejecución utilizar
+**Servicios**
 
 ```powershell
-docker compose --env-file .env.docker up -d --build
+cd backend\servicios
+.\mvnw.cmd spring-boot:run
 ```
 
-Docker realizará automáticamente las siguientes operaciones
-
-- Descargar las imágenes necesarias
-- Construir los seis microservicios Spring Boot
-- Preparar el frontend React
-- Crear e iniciar MySQL
-- Crear las seis bases de datos
-- Asignar los permisos correspondientes
-- Ejecutar las migraciones Flyway
-- Iniciar los ocho contenedores
-
-La primera construcción puede tardar varios minutos dependiendo del computador y la conexión a Internet
-
-### Paso 7 - Comprobar los contenedores
+**Farmacia**
 
 ```powershell
-docker compose --env-file .env.docker ps -a
+cd backend\farmacia
+.\mvnw.cmd spring-boot:run
 ```
 
-Deben aparecer los siguientes servicios
-
-- mysql
-- usuarios
-- reservas
-- profesionales
-- contacto
-- servicios
-- farmacia
-- frontend
-
-Todos deben permanecer en estado `Up`
-
-MySQL debe aparecer como `Healthy`
+Mantener abiertas las seis terminales mientras se utiliza la aplicación
 
 Los microservicios Spring Boot pueden necesitar unos segundos adicionales para completar su inicialización
 
-### Paso 8 - Abrir la aplicación
+### Paso 6 - Instalar e iniciar el frontend
+
+Abrir una nueva terminal PowerShell desde la carpeta principal del proyecto
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+La primera instalación puede tardar varios minutos dependiendo del computador y la conexión a Internet
+
+### Paso 7 - Abrir la aplicación
 
 Ingresar en el navegador
 
 http://localhost:5173
 
-No es necesario ejecutar `npm run dev` ni iniciar manualmente los microservicios
+Mantener MySQL, los seis microservicios y el frontend en ejecución mientras se utiliza la aplicación
 
 ## 5. Cuentas de demostración
 
@@ -222,7 +212,7 @@ No es necesario ejecutar `npm run dev` ni iniciar manualmente los microservicios
 
 Estas credenciales corresponden a la configuración académica de demostración
 
-Las cuentas se generan automáticamente cuando MySQL se inicializa por primera vez
+Las cuentas se generan automáticamente al iniciar el microservicio de Usuarios si todavía no existen
 
 Los clientes pueden registrarse directamente desde la aplicación
 
@@ -272,13 +262,21 @@ Reemplazar `PUERTO` por el puerto correspondiente al microservicio
 
 Las operaciones protegidas mantienen los permisos definidos mediante Spring Security
 
-Algunos endpoints requieren autenticación HTTP Basic
+Los endpoints protegidos requieren un JWT mediante `Authorization: Bearer TOKEN`
+
+1. Ejecutar `POST /api/usuarios/login-jwt` en Swagger de Usuarios con el correo y la contraseña de la cuenta correspondiente
+2. Copiar el atributo `token` devuelto y pegarlo en `Authorize` (`bearerAuth`) del Swagger del microservicio que se desea utilizar, sin escribir el prefijo `Bearer`
+3. Ejecutar la operación respetando los permisos del rol autenticado
+
+El JWT vence en una hora. React conserva el token y su fecha de vencimiento en localStorage para mantener la sesión al recargar la página y no almacena la contraseña. Al cerrar sesión o vencer el token se debe volver a iniciar sesión. El token es accesible desde JavaScript, por lo que se debe prevenir XSS
+
+Usuarios genera una clave de firma aleatoria al arrancar si no se configura `SANMARCOS_JWT_SECRET`. Para mantener la clave entre reinicios se puede configurar esa variable con una clave Base64 de al menos 32 bytes, sin subirla al repositorio. El resto de los microservicios valida el token consultando Usuarios. En producción se debe utilizar HTTPS
 
 Las respuestas HTTP 401 o 403 pueden ser esperadas cuando no se proporcionan credenciales válidas o el usuario no dispone de los permisos necesarios
 
 ## 7. Comprobación rápida de las API
 
-Con Docker funcionando ejecutar los siguientes comandos desde PowerShell
+Con los microservicios funcionando ejecutar los siguientes comandos desde PowerShell
 
 ### Reservas
 
@@ -302,85 +300,25 @@ Los tres endpoints deben responder con HTTP 200
 
 Si Reservas devuelve `[]`, significa que todavía no existen ocupaciones registradas
 
-## 8. Comandos Docker
-
-Ejecutar siempre desde la carpeta principal del proyecto
-
-### Iniciar el proyecto
-
-```powershell
-docker compose --env-file .env.docker up -d
-```
-
-### Comprobar los contenedores
-
-```powershell
-docker compose --env-file .env.docker ps -a
-```
-
-### Consultar los registros
-
-```powershell
-docker compose --env-file .env.docker logs --tail=50
-```
-
-### Detener sin perder datos
-
-```powershell
-docker compose --env-file .env.docker down
-```
-
-### Reconstruir después de modificar código
-
-```powershell
-docker compose --env-file .env.docker up -d --build
-```
-
-### Reiniciar completamente las bases de datos
-
-**Advertencia:** el siguiente comando elimina todos los registros almacenados en el volumen MySQL de este proyecto
-
-```powershell
-docker compose --env-file .env.docker down -v
-```
-
-Para volver a inicializar desde cero
-
-```powershell
-docker compose --env-file .env.docker up -d
-```
-
-No utilizar `down -v` para reinicios normales
-
-## 9. Errores frecuentes
+## 8. Errores frecuentes
 
 | Error | Posible causa |
 |---|---|
-| Port is already allocated | Otro programa o contenedor utiliza el puerto |
-| MySQL unhealthy | Problema de inicialización o credenciales |
+| Puerto en uso | Otro programa utiliza el puerto |
+| MySQL no disponible | Laragon no ha iniciado MySQL o la conexión es incorrecta |
 | MySQL 1044 | Faltan permisos sobre alguna base de datos |
 | MySQL 1045 | Contraseña incorrecta |
 | Empty reply from server | Spring Boot todavía está iniciando o se detuvo |
 | HTTP 401 | Falta autenticación |
 | HTTP 403 | El usuario no tiene permisos |
 | HTTP 404 | Dirección o recurso inexistente |
-| Vite no reconocido | Faltan dependencias locales y debe utilizarse Docker |
+| Vite no reconocido | Faltan dependencias locales, ejecutar npm ci en frontend |
 
-Para revisar MySQL
+Para revisar MySQL comprobar su estado en Laragon y la conexión desde HeidiSQL
 
-```powershell
-docker compose --env-file .env.docker logs --tail=50 mysql
-```
+Para revisar un microservicio específico consultar los registros de su terminal de PowerShell
 
-Para revisar un microservicio específico
-
-```powershell
-docker compose --env-file .env.docker logs --tail=50 reservas
-```
-
-No eliminar los volúmenes sin comprobar si contienen información importante
-
-## 10. Pruebas realizadas
+## 9. Pruebas realizadas
 
 Durante el desarrollo se realizaron las siguientes comprobaciones
 
@@ -396,14 +334,13 @@ Durante el desarrollo se realizaron las siguientes comprobaciones
 - Consultas HTTP de las API REST
 - Migraciones Flyway
 - Persistencia de datos en MySQL
-- Inicialización de la aplicación mediante Docker Compose
 - Integración de Swagger/OpenAPI en los seis microservicios
 
 Las compras de farmacia son simuladas y no procesan pagos reales
 
-### 10.1. Pruebas automatizadas del frontend
+### 9.1. Pruebas automatizadas del frontend
 
-Para ejecutar estas pruebas fuera de Docker se necesita Node.js y npm. Abrir PowerShell en la carpeta principal del proyecto y utilizar
+Para ejecutar estas pruebas se necesita Node.js y npm. Abrir PowerShell en la carpeta principal del proyecto y utilizar
 
 ```powershell
 cd frontend
@@ -422,39 +359,38 @@ cd ..
 
 El reporte HTML de cobertura se genera en `frontend/coverage/index.html`
 
+### 9.2. Pruebas automatizadas de los seis microservicios
 
-### 10.2. Pruebas automatizadas de los seis microservicios
-
-Para ejecutar las pruebas JUnit desde Windows se requiere Java 17 y Docker Desktop con MySQL iniciado. Cada microservicio dispone de su propio Maven Wrapper (`mvnw.cmd`) y de sus clases de prueba en `src/test/java`
+Para ejecutar las pruebas JUnit desde Windows se requiere Java 17 y Laragon con MySQL iniciado. Cada microservicio dispone de su propio Maven Wrapper (`mvnw.cmd`) y de sus clases de prueba en `src/test/java`
 
 Todos los comandos se ejecutan desde PowerShell, comenzando en la carpeta principal del proyecto
 
 #### Paso 1 - Iniciar MySQL
 
-```powershell
-docker compose --env-file .env.docker up -d mysql
-docker compose --env-file .env.docker ps -a
-```
+Iniciar MySQL desde Laragon y comprobar la conexión desde HeidiSQL
 
-Comprobar que MySQL aparezca en estado `healthy` antes de continuar
+Las seis bases de datos deben existir antes de ejecutar las pruebas
 
 #### Paso 2 - Configurar las credenciales
 
-Ejecutar una sola vez en PowerShell
+La configuración de conexión de cada microservicio se encuentra en su archivo `application.properties`
 
-```powershell
-$env:SPRING_DATASOURCE_USERNAME = "sanmarcos"
-$env:SPRING_DATASOURCE_PASSWORD = ((Get-Content .env.docker | Where-Object { $_ -match '^MYSQL_APP_PASSWORD=' } | Select-Object -First 1) -split '=', 2)[1]
-```
+La configuración local utiliza
 
-Estas variables permiten que las pruebas Java se conecten a MySQL mediante el puerto `3307`, utilizado por Docker
+| Parámetro | Valor |
+|---|---|
+| Servidor | localhost |
+| Puerto | 3306 |
+| Usuario | root |
+| Contraseña | Vacía |
+
+Si MySQL utiliza credenciales diferentes, configurar las variables correspondientes o modificar los archivos application.properties
 
 #### Paso 3 - Ejecutar las pruebas de cada microservicio
 
 **Usuarios**
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3307/sanmarcos_usuarios"
 cd backend\usuarios
 .\mvnw.cmd clean verify
 cd ..\..
@@ -463,7 +399,6 @@ cd ..\..
 **Reservas**
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3307/sanmarcos_reservas"
 cd backend\reservas
 .\mvnw.cmd clean verify
 cd ..\..
@@ -472,7 +407,6 @@ cd ..\..
 **Profesionales**
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3307/sanmarcos_profesionales"
 cd backend\profesionales
 .\mvnw.cmd clean verify
 cd ..\..
@@ -481,7 +415,6 @@ cd ..\..
 **Contacto**
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3307/sanmarcos_contacto"
 cd backend\contacto
 .\mvnw.cmd clean verify
 cd ..\..
@@ -490,7 +423,6 @@ cd ..\..
 **Servicios**
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3307/sanmarcos_servicios"
 cd backend\servicios
 .\mvnw.cmd clean verify
 cd ..\..
@@ -499,7 +431,6 @@ cd ..\..
 **Farmacia**
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3307/sanmarcos_farmacia"
 cd backend\farmacia
 .\mvnw.cmd clean verify
 cd ..\..
@@ -511,19 +442,11 @@ Si las pruebas terminan correctamente, Maven mostrará `BUILD SUCCESS` y los res
 
 Los resultados detallados pueden consultarse en la carpeta `target/surefire-reports` de cada microservicio
 
-#### Paso 4 - Limpiar las variables temporales
-
-Una vez finalizadas las pruebas, ejecutar
-
-```powershell
-Remove-Item Env:\SPRING_DATASOURCE_URL, Env:\SPRING_DATASOURCE_USERNAME, Env:\SPRING_DATASOURCE_PASSWORD
-```
-
 Estas instrucciones permiten comprobar de forma independiente las pruebas automatizadas de Usuarios, Reservas, Profesionales, Contacto, Servicios y Farmacia
 
-### 10.3. Comprobaciones de API REST, autenticación y permisos
+### 9.3. Comprobaciones de API REST, autenticación y permisos
 
-Con la aplicación iniciada mediante Docker Compose se pueden ejecutar las comprobaciones HTTP de la sección 7 y la siguiente consulta pública de Farmacia
+Con la aplicación iniciada de forma local se pueden ejecutar las comprobaciones HTTP de la sección 7 y la siguiente consulta pública de Farmacia
 
 ```powershell
 curl.exe -i http://localhost:8086/api/productos
@@ -535,38 +458,35 @@ Para comprobar que una operación administrativa está protegida
 curl.exe -i http://localhost:8081/api/usuarios/admin/usuarios
 ```
 
-Sin credenciales se espera `401 Unauthorized`. Con las credenciales académicas del administrador configuradas en la sección 5
+Sin token se espera `401 Unauthorized`. Obtener un token del administrador en Swagger de Usuarios (`POST /api/usuarios/login-jwt`) y reemplazar `TOKEN_JWT` por el token devuelto
 
 ```powershell
-curl.exe -i -u "admin@sanmarcos.com:Admin123" http://localhost:8081/api/usuarios/admin/usuarios
+curl.exe -i -H "Authorization: Bearer TOKEN_JWT" http://localhost:8081/api/usuarios/admin/usuarios
 ```
 
 Con una cuenta de administrador activa se espera `200 OK`. Un usuario autenticado sin el rol requerido debe obtener `403 Forbidden`. Los demás endpoints y sus JSON de solicitud se pueden comprobar mediante Swagger, usando las direcciones de la sección 6 y los permisos correspondientes
 
-### 10.4. Integración con frontend y comprobación de persistencia
+### 9.4. Integración con frontend y comprobación de persistencia
 
-Iniciar el proyecto completo y comprobar sus contenedores
-
-```powershell
-docker compose --env-file .env.docker up -d --build
-docker compose --env-file .env.docker ps -a
-```
+Iniciar MySQL desde Laragon, los seis microservicios y el frontend siguiendo las instrucciones de la sección 4
 
 Abrir `http://localhost:5173` y comprobar manualmente los flujos de registro, inicio de sesión, reservas, contacto, servicios, inventario y farmacia según el rol. Las solicitudes REST se pueden revisar mediante Swagger o las herramientas de red del navegador
 
-Para comprobar la persistencia, crear primero un registro de prueba, verificarlo desde la aplicación, detener los contenedores sin borrar el volumen y volver a iniciarlos
+Para comprobar la persistencia, crear primero un registro de prueba, verificarlo desde la aplicación y comprobar su existencia en HeidiSQL
+
+Detener el microservicio correspondiente mediante `Ctrl + C` y volver a iniciarlo
 
 ```powershell
-docker compose --env-file .env.docker down
-docker compose --env-file .env.docker up -d
-docker compose --env-file .env.docker ps -a
+.\mvnw.cmd spring-boot:run
 ```
 
-Consultar nuevamente el mismo registro para verificar que se conservó en MySQL. No utilizar `down -v` durante esta prueba, ya que ese comando elimina el volumen de datos
+Consultar nuevamente el mismo registro para verificar que se conservó en MySQL
+
+No eliminar las bases de datos durante esta prueba
 
 Las comprobaciones de integración, permisos y persistencia de este apartado son manuales; no corresponden a pruebas automatizadas adicionales de Vitest o JUnit
 
-## 11. Repositorio
+## 10. Repositorio
 
 **GitHub:** https://github.com/P4NXO14/Veterinaria-San-Marcos
 

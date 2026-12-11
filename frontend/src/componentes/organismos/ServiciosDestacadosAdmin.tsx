@@ -1,13 +1,7 @@
 import {useEffect,useState} from "react";
 import {cambiarServicioDestacadoServidor,obtenerServiciosDestacadosServidor,obtenerServiciosServidor} from "../../datos/catalogoApi";
 import type {Servicio} from "../../datos/servicios";
-import type {CredencialesAdministrador} from "../../datos/usuariosAdminApi";
-
-interface ServiciosDestacadosAdminProps {
-    credenciales: CredencialesAdministrador;
-}
-
-function ServiciosDestacadosAdmin({credenciales}: ServiciosDestacadosAdminProps) {
+function ServiciosDestacadosAdmin() {
     const [servicios,setServicios] = useState<Servicio[]>([]);
     const [destacados,setDestacados] = useState<string[]>([]);
     const [cargando,setCargando] = useState(true);
@@ -62,8 +56,7 @@ function ServiciosDestacadosAdmin({credenciales}: ServiciosDestacadosAdminProps)
         try {
             await cambiarServicioDestacadoServidor(
                 servicio.id,
-                !seleccionado,
-                credenciales
+                !seleccionado
             );
 
             const nuevosDestacados = await obtenerServiciosDestacadosServidor();

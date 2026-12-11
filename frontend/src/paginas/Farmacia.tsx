@@ -25,7 +25,6 @@ function Farmacia({sesion}: FarmaciaProps) {
   const [busqueda,setBusqueda] = useState("");
   const [categoria,setCategoria] = useState("Todas");
   const [mensaje,setMensaje] = useState("");
-  const [clave,setClave] = useState("");
   const [cargando,setCargando] = useState(true);
   const [enviando,setEnviando] = useState(false);
   const [errorCarga,setErrorCarga] = useState("");
@@ -209,13 +208,6 @@ function Farmacia({sesion}: FarmaciaProps) {
       return;
     }
 
-    if (!clave) {
-      setMensaje(
-        "Ingresa tu contraseña para confirmar la compra"
-      );
-      return;
-    }
-
     const aceptada = window.confirm(
       "¿Confirmas esta compra de prueba? Se descontara stock, pero no se realizara ningun pago"
     );
@@ -232,11 +224,7 @@ function Farmacia({sesion}: FarmaciaProps) {
         carrito.map((item) => ({
           id: item.id,
           cantidad: item.cantidad
-        })),
-        {
-          correo: sesion.correo,
-          password: clave
-        }
+        }))
       );
 
       setCarrito([]);
@@ -266,7 +254,6 @@ function Farmacia({sesion}: FarmaciaProps) {
         );
       }
     } finally {
-      setClave("");
       setEnviando(false);
     }
   }
@@ -541,26 +528,6 @@ function Farmacia({sesion}: FarmaciaProps) {
               {formatearPrecio(totalCarrito)}
             </strong>
           </div>
-
-          {sesion?.rol === "cliente" && carrito.length > 0 && (
-            <div>
-              <label htmlFor="farmaciaClave">
-                Contraseña para confirmar la compra
-              </label>
-
-              <input
-                id="farmaciaClave"
-                type="password"
-                value={clave}
-                onChange={(evento) =>
-                  setClave(evento.target.value)
-                }
-                autoComplete="current-password"
-                disabled={enviando}
-                placeholder="Ingresa tu contraseña"
-              />
-            </div>
-          )}
 
           <button
             type="button"

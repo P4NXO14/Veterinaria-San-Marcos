@@ -56,7 +56,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
   const [idEditando,setIdEditando] = useState<string | null>(null);
   const [idEliminando,setIdEliminando] = useState<string | null>(null);
   const [mensaje,setMensaje] = useState("");
-  const [clave,setClave] = useState("");
   const [cargando,setCargando] = useState(true);
   const [procesando,setProcesando] = useState(false);
   const [errorCarga,setErrorCarga] = useState("");
@@ -133,7 +132,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
     setFormulario({...formularioInicial});
     setIdEditando(null);
     setIdEliminando(null);
-    setClave("");
   }
 
   function cargarDatosProducto(producto: ProductoServidor) {
@@ -149,8 +147,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
       imagen: producto.imagen,
       requiereReceta: producto.requiereReceta
     });
-
-    setClave("");
     setMensaje("");
   }
 
@@ -227,11 +223,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
       return;
     }
 
-    if (!clave) {
-      setMensaje("Ingresa tu contraseña para autorizar el cambio");
-      return;
-    }
-
     const editando = idEditando !== null;
 
     const datos = {
@@ -248,19 +239,13 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
     setMensaje("");
 
     try {
-      const credenciales = {
-        correo: sesion.correo,
-        password: clave
-      };
-
       if (idEditando !== null) {
         await actualizarProductoServidor(
           idEditando,
           {
             id: idEditando,
             ...datos
-          },
-          credenciales
+          }
         );
       } else {
         const productosActuales = await obtenerProductosServidor();
@@ -270,8 +255,7 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
           {
             id: siguienteId,
             ...datos
-          },
-          credenciales
+          }
         );
       }
 
@@ -298,7 +282,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
           : "No se pudo guardar el producto"
       );
     } finally {
-      setClave("");
       setProcesando(false);
     }
   }
@@ -317,11 +300,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
       return;
     }
 
-    if (!clave) {
-      setMensaje("Ingresa tu contraseña para autorizar la eliminacion");
-      return;
-    }
-
     const confirmar = window.confirm(
       `¿Confirmas la eliminacion de ${producto.nombre}, codigo ${producto.id}?`
     );
@@ -334,10 +312,7 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
     setMensaje("");
 
     try {
-      await eliminarProductoServidor(producto.id,{
-        correo: sesion.correo,
-        password: clave
-      });
+      await eliminarProductoServidor(producto.id);
 
       limpiarFormulario();
 
@@ -357,7 +332,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
           : "No se pudo eliminar el producto"
       );
     } finally {
-      setClave("");
       setProcesando(false);
     }
   }
@@ -545,23 +519,6 @@ function InventarioFarmacia({sesion}: InventarioFarmaciaProps) {
               />
             </div>
 
-            <div>
-              <label htmlFor="inventarioClave">
-                Contraseña para autorizar cambios
-              </label>
-
-              <input
-                id="inventarioClave"
-                type="password"
-                value={clave}
-                onChange={(evento) =>
-                  setClave(evento.target.value)
-                }
-                autoComplete="current-password"
-                disabled={procesando}
-                placeholder="Ingresa tu contraseña"
-              />
-            </div>
 
           </div>
 

@@ -14,6 +14,11 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.server.resource.BearerTokenErrors;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import java.util.List;
 import java.util.Locale;
 
 import static org.springframework.security.config.Customizer.withDefaults;
@@ -22,7 +27,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 @EnableWebSecurity
 public class Seguridad {
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,UsuarioRepository repository) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
             .cors(withDefaults())
@@ -30,9 +35,24 @@ public class Seguridad {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/usuarios/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/usuarios/sesion").authenticated()
                 .anyRequest().permitAll()
             )
-            .httpBasic(withDefaults());
+            .oauth2ResourceServer(oauth -> oauth.jwt(config -> config.jwtAuthenticationConverter(jwt -> {
+                Long id;
+                try {
+                    id = Long.parseLong(jwt.getSubject());
+                } catch (NumberFormatException error) {
+                    throw new OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Identificador invalido"));
+                }
+                Usuario usuario = repository.findById(id)
+                    .orElseThrow(() -> new OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Usuario no encontrado")));
+                if (!Boolean.TRUE.equals(usuario.getActivo())) {
+                    throw new OAuth2AuthenticationException(BearerTokenErrors.invalidToken("Cuenta desactivada"));
+                }
+                String rol = "ROLE_" + usuario.getRol().toUpperCase(Locale.ROOT);
+                return new JwtAuthenticationToken(jwt,List.of(new SimpleGrantedAuthority(rol)),usuario.getCorreo());
+            })));
 
         return http.build();
     }

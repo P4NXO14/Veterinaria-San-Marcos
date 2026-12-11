@@ -50,16 +50,16 @@ class CitaControllerTest {
     @BeforeEach
     void configurar() {
         mockMvc = MockMvcBuilders.standaloneSetup(new CitaController(service,autorizacion)).build();
-        lenient().when(autorizacion.exigirPersonal("Basic personal")).thenReturn(personal);
-        lenient().when(autorizacion.exigirCliente("Basic cliente")).thenReturn(cliente);
-        lenient().when(autorizacion.exigirUsuario("Basic cliente")).thenReturn(cliente);
+        lenient().when(autorizacion.exigirPersonal("Bearer personal")).thenReturn(personal);
+        lenient().when(autorizacion.exigirCliente("Bearer cliente")).thenReturn(cliente);
+        lenient().when(autorizacion.exigirUsuario("Bearer cliente")).thenReturn(cliente);
     }
 
     @Test
     void listarCitasDevuelve200() throws Exception {
         when(service.listar()).thenReturn(List.of(crearCita()));
 
-        mockMvc.perform(get("/api/citas").header("Authorization","Basic personal"))
+        mockMvc.perform(get("/api/citas").header("Authorization","Bearer personal"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].id").value(7))
@@ -74,7 +74,7 @@ class CitaControllerTest {
 
         mockMvc.perform(get("/api/citas")
             .param("propietario","cliente@gmail.com")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].propietario").value("cliente@gmail.com"));
@@ -86,7 +86,7 @@ class CitaControllerTest {
     void buscarCitaPorIdDevuelve200() throws Exception {
         when(service.buscar(7L)).thenReturn(crearCita());
 
-        mockMvc.perform(get("/api/citas/7").header("Authorization","Basic cliente"))
+        mockMvc.perform(get("/api/citas/7").header("Authorization","Bearer cliente"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(7))
             .andExpect(jsonPath("$.servicio").value("SV001"))
@@ -101,7 +101,7 @@ class CitaControllerTest {
             new ResponseStatusException(HttpStatus.NOT_FOUND,"Cita no encontrada")
         );
 
-        mockMvc.perform(get("/api/citas/999").header("Authorization","Basic cliente"))
+        mockMvc.perform(get("/api/citas/999").header("Authorization","Bearer cliente"))
             .andExpect(status().isNotFound());
 
         verify(service).buscar(999L);
@@ -112,7 +112,7 @@ class CitaControllerTest {
         when(service.guardar(any(Cita.class))).thenReturn(crearCita());
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isCreated())
@@ -128,7 +128,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("cliente@gmail.com","");
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -141,7 +141,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("cliente@gmail.com","correo-invalido");
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -154,7 +154,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("Firulais","");
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -167,7 +167,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("2026-11-20","20-11-2026");
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -180,7 +180,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("10:30","25:80");
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -193,7 +193,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("Control preventivo","A".repeat(301));
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -211,7 +211,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("Firulais","Firulais Actualizado");
 
         mockMvc.perform(put("/api/citas/7")
-            .header("Authorization","Basic personal")
+            .header("Authorization","Bearer personal")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isOk())
@@ -226,7 +226,7 @@ class CitaControllerTest {
         String datos = datosValidos().replace("SV001","");
 
         mockMvc.perform(put("/api/citas/7")
-            .header("Authorization","Basic personal")
+            .header("Authorization","Bearer personal")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isBadRequest());
@@ -236,7 +236,7 @@ class CitaControllerTest {
 
     @Test
     void eliminarCitaPorIdDevuelve204() throws Exception {
-        mockMvc.perform(delete("/api/citas/7").header("Authorization","Basic personal"))
+        mockMvc.perform(delete("/api/citas/7").header("Authorization","Bearer personal"))
             .andExpect(status().isNoContent());
 
         verify(service).eliminar(7L);
@@ -249,7 +249,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isConflict());
@@ -264,7 +264,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(put("/api/citas/7")
-            .header("Authorization","Basic personal")
+            .header("Authorization","Bearer personal")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isServiceUnavailable());
@@ -279,7 +279,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isConflict())
@@ -296,7 +296,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(put("/api/citas/7")
-            .header("Authorization","Basic personal")
+            .header("Authorization","Bearer personal")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isConflict())
@@ -315,7 +315,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isConflict())
@@ -333,7 +333,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isConflict())
@@ -351,7 +351,7 @@ class CitaControllerTest {
         );
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isInternalServerError())
@@ -392,11 +392,11 @@ class CitaControllerTest {
 
     @Test
     void clienteNoPuedeConsultarListadoCompleto() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
-        mockMvc.perform(get("/api/citas").header("Authorization","Basic cliente"))
+        mockMvc.perform(get("/api/citas").header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
 
         verify(service,never()).listar();
@@ -406,7 +406,7 @@ class CitaControllerTest {
     void clienteNoPuedeConsultarCitasDeOtraCuenta() throws Exception {
         mockMvc.perform(get("/api/citas")
             .param("propietario","otra@gmail.com")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
 
         verify(service,never()).listarPorPropietario(any());
@@ -418,7 +418,7 @@ class CitaControllerTest {
         citaAjena.setPropietario("otra@gmail.com");
         when(service.buscar(7L)).thenReturn(citaAjena);
 
-        mockMvc.perform(get("/api/citas/7").header("Authorization","Basic cliente"))
+        mockMvc.perform(get("/api/citas/7").header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
     }
 
@@ -431,7 +431,7 @@ class CitaControllerTest {
             .replace("Cliente Prueba","Otro Nombre");
 
         mockMvc.perform(post("/api/citas")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datos))
             .andExpect(status().isCreated())
@@ -445,12 +445,12 @@ class CitaControllerTest {
 
     @Test
     void impedirActualizacionDeCitaPorCliente() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
         mockMvc.perform(put("/api/citas/7")
-            .header("Authorization","Basic cliente")
+            .header("Authorization","Bearer cliente")
             .contentType(MediaType.APPLICATION_JSON)
             .content(datosValidos()))
             .andExpect(status().isForbidden());
@@ -460,12 +460,12 @@ class CitaControllerTest {
 
     @Test
     void impedirEliminacionDeCitaPorCliente() throws Exception {
-        when(autorizacion.exigirPersonal("Basic cliente")).thenThrow(
+        when(autorizacion.exigirPersonal("Bearer cliente")).thenThrow(
             new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo personal")
         );
 
         mockMvc.perform(delete("/api/citas/7")
-            .header("Authorization","Basic cliente"))
+            .header("Authorization","Bearer cliente"))
             .andExpect(status().isForbidden());
 
         verify(service,never()).eliminar(anyLong());

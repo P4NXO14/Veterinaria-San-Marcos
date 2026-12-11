@@ -12,11 +12,12 @@ interface ContactoProps {
 function Contacto({sesion}: ContactoProps) {
   const navigate = useNavigate();
 
-  const [clave,setClave] = useState("");
   const [mensajes,setMensajes] = useState<MensajeContacto[]>([]);
-  const [cargando,setCargando] = useState(false);
-  const [consultado,setConsultado] = useState(false);
+  const [cargando,setCargando] = useState(true);
   const [error,setError] = useState("");
+  const [actualizacion,setActualizacion] = useState(0);
+
+  const correo = sesion?.rol === "cliente" ? sesion.correo : null;
 
   useEffect(() => {
     if (!sesion) {
@@ -30,43 +31,45 @@ function Contacto({sesion}: ContactoProps) {
   },[sesion,navigate]);
 
   useEffect(() => {
-    setMensajes([]);
-    setClave("");
-    setConsultado(false);
-    setError("");
-  },[sesion?.correo]);
-
-  async function consultarMisMensajes() {
-    if (!sesion || cargando) {
+    if (!correo) {
+      setMensajes([]);
       return;
     }
 
-    if (!clave) {
-      setError("Ingresa tu contraseña para consultar las respuestas");
-      return;
-    }
+    let activo = true;
 
     setCargando(true);
     setError("");
+    setMensajes([]);
 
-    try {
-      const datos = await obtenerMisMensajesContacto({
-        correo: sesion.correo,
-        password: clave
+    obtenerMisMensajesContacto()
+      .then((datos) => {
+        if (activo) {
+          setMensajes(datos);
+        }
+      })
+      .catch((error: unknown) => {
+        if (activo) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "No se pudieron consultar tus mensajes"
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargando(false);
+        }
       });
 
-      setMensajes(datos);
-      setConsultado(true);
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "No se pudieron consultar tus mensajes"
-      );
-    } finally {
-      setClave("");
-      setCargando(false);
-    }
+    return () => {
+      activo = false;
+    };
+  },[correo,actualizacion]);
+
+  function actualizarMensajes() {
+    setActualizacion((anterior) => anterior + 1);
   }
 
   if (!sesion) {
@@ -90,7 +93,11 @@ function Contacto({sesion}: ContactoProps) {
       <section>
         <h1>Envianos tu consulta</h1>
 
-        <FormularioContacto sesion={sesion} />
+        <FormularioContacto
+          key={sesion.correo}
+          sesion={sesion}
+          onMensajeEnviado={actualizarMensajes}
+        />
       </section>
 
       <section className="seccion-separada contacto-consultas">
@@ -100,34 +107,14 @@ function Contacto({sesion}: ContactoProps) {
           Consulta los mensajes enviados desde tu cuenta y las respuestas de la veterinaria
         </p>
 
-        <div className="contacto-consultas-autorizacion">
-          <label htmlFor="contactoClave">
-            Contraseña para consultar tus mensajes:
-          </label>
-
-          <input
-            id="contactoClave"
-            type="password"
-            autoComplete="current-password"
-            value={clave}
-            onChange={(evento) =>
-              setClave(evento.target.value)
-            }
-            disabled={cargando}
-            placeholder="Ingresa tu contraseña"
-          />
-
-          <button
-            type="button"
-            className="btn-principal"
-            disabled={cargando}
-            onClick={() => {void consultarMisMensajes();}}
-          >
-            {cargando
-              ? "Consultando mensajes"
-              : "Consultar mis mensajes"}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn-principal"
+          disabled={cargando}
+          onClick={actualizarMensajes}
+        >
+          {cargando ? "Consultando mensajes" : "Actualizar mensajes"}
+        </button>
 
         {error && (
           <p
@@ -138,7 +125,7 @@ function Contacto({sesion}: ContactoProps) {
           </p>
         )}
 
-        {consultado && mensajes.length === 0 && (
+        {!cargando && !error && mensajes.length === 0 && (
           <p>No tienes mensajes registrados</p>
         )}
 

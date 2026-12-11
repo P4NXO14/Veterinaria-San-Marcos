@@ -6,13 +6,13 @@ import type {Sesion} from "../../datos/usuarios";
 
 interface FormularioContactoProps {
     sesion: Sesion;
+    onMensajeEnviado?: () => void;
 }
 
-function FormularioContacto({sesion}: FormularioContactoProps) {
+function FormularioContacto({sesion,onMensajeEnviado}: FormularioContactoProps) {
     const [nombre,setNombre] = useState("");
     const [correo,setCorreo] = useState("");
     const [comentario,setComentario] = useState("");
-    const [clave,setClave] = useState("");
     const [mensaje,setMensaje] = useState("");
     const [tipoMensaje,setTipoMensaje] = useState<"error" | "exito">("error");
     const [enviando,setEnviando] = useState(false);
@@ -26,6 +26,11 @@ function FormularioContacto({sesion}: FormularioContactoProps) {
         e.preventDefault();
 
         if (enviando) {
+            return;
+        }
+
+        if (sesion.rol !== "cliente") {
+            mostrarError("Solo los clientes pueden enviar consultas");
             return;
         }
 
@@ -48,11 +53,6 @@ function FormularioContacto({sesion}: FormularioContactoProps) {
             return;
         }
 
-        if (clave.length < 4 || clave.length > 10) {
-            mostrarError("La contraseña debe tener entre 4 y 10 caracteres");
-            return;
-        }
-
         setEnviando(true);
         setMensaje("");
 
@@ -61,9 +61,6 @@ function FormularioContacto({sesion}: FormularioContactoProps) {
                 nombre: nombreLimpio,
                 correo: correoLimpio,
                 comentario: comentarioLimpio
-            },{
-                correo: sesion.correo,
-                password: clave
             });
 
             setMensaje("Mensaje enviado correctamente a recepcion");
@@ -71,6 +68,7 @@ function FormularioContacto({sesion}: FormularioContactoProps) {
             setNombre("");
             setCorreo("");
             setComentario("");
+            onMensajeEnviado?.();
         } catch (error) {
             mostrarError(
                 error instanceof Error
@@ -78,7 +76,6 @@ function FormularioContacto({sesion}: FormularioContactoProps) {
                     : "No se pudo guardar el mensaje"
             );
         } finally {
-            setClave("");
             setEnviando(false);
         }
     }
@@ -125,18 +122,6 @@ function FormularioContacto({sesion}: FormularioContactoProps) {
                 onChange={(e) => setComentario(e.target.value)}
                 placeholder="Escribe aqui tu consulta"
                 required
-            />
-
-            <CampoFormulario
-                id="contactoClaveEnvio"
-                etiqueta="Contraseña para enviar la consulta:"
-                tipo="password"
-                valor={clave}
-                onChange={setClave}
-                minLength={4}
-                maxLength={10}
-                autoComplete="current-password"
-                placeholder="Ingresa tu contraseña"
             />
 
             <button

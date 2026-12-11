@@ -160,11 +160,6 @@ function completarProducto() {
     "Ruta de la imagen",
     "/img/farmacia/nuevo.png"
   );
-
-  cambiarCampo(
-    "Contraseña para autorizar cambios",
-    "Clave123"
-  );
 }
 
 function enviarProducto() {
@@ -302,11 +297,7 @@ describe("Registro de productos",() => {
       expect.objectContaining({
         id: "FM003",
         nombre: "Nuevo Producto"
-      }),
-      {
-        correo: "personal@sanmarcos.com",
-        password: "Clave123"
-      }
+      })
     );
 
     expect(
@@ -351,11 +342,6 @@ describe("Edicion de productos",() => {
       "9"
     );
 
-    cambiarCampo(
-      "Contraseña para autorizar cambios",
-      "Clave123"
-    );
-
     enviarProducto();
 
     expect(
@@ -375,11 +361,7 @@ describe("Edicion de productos",() => {
         nombre: "Producto Actualizado",
         precio: 11000,
         stock: 9
-      }),
-      {
-        correo: "personal@sanmarcos.com",
-        password: "Clave123"
-      }
+      })
     );
 
     expect(
@@ -415,11 +397,6 @@ describe("Eliminacion de productos",() => {
       screen.getByDisplayValue("Producto Prueba")
     ).toBeDisabled();
 
-    cambiarCampo(
-      "Contraseña para autorizar cambios",
-      "Clave123"
-    );
-
     fireEvent.click(
       screen.getByRole("button",{
         name: "Confirmar eliminacion"
@@ -431,11 +408,7 @@ describe("Eliminacion de productos",() => {
     ).toBeInTheDocument();
 
     expect(eliminarProductoServidor).toHaveBeenCalledWith(
-      "FM001",
-      {
-        correo: "personal@sanmarcos.com",
-        password: "Clave123"
-      }
+      "FM001"
     );
 
     expect(productosEnServidor).toEqual([]);

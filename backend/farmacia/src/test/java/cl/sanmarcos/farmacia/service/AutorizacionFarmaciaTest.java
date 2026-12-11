@@ -11,8 +11,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import org.springframework.http.HttpMethod;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -35,8 +34,9 @@ class AutorizacionFarmaciaTest {
         configurarUsuario("admin",true);
 
         assertDoesNotThrow(() -> autorizacion.exigirPersonal(credenciales()));
-        verify(cliente).postForEntity(
-            eq("http://localhost:8081/api/usuarios/login"),
+        verify(cliente).exchange(
+            eq("http://localhost:8081/api/usuarios/sesion"),
+            eq(HttpMethod.GET),
             any(),
             eq(AutorizacionFarmacia.UsuarioRemoto.class)
         );
@@ -96,9 +96,9 @@ class AutorizacionFarmaciaTest {
     }
 
     @Test
-    void rechazarPasswordIncorrecta() {
-        when(cliente.postForEntity(
-            anyString(),any(),eq(AutorizacionFarmacia.UsuarioRemoto.class)
+    void rechazarTokenInvalido() {
+        when(cliente.exchange(
+            anyString(),eq(HttpMethod.GET),any(),eq(AutorizacionFarmacia.UsuarioRemoto.class)
         )).thenThrow(new HttpClientErrorException(HttpStatus.UNAUTHORIZED));
 
         ResponseStatusException error = assertThrows(
@@ -111,8 +111,8 @@ class AutorizacionFarmaciaTest {
 
     @Test
     void rechazarCuandoUsuariosNoResponde() {
-        when(cliente.postForEntity(
-            anyString(),any(),eq(AutorizacionFarmacia.UsuarioRemoto.class)
+        when(cliente.exchange(
+            anyString(),eq(HttpMethod.GET),any(),eq(AutorizacionFarmacia.UsuarioRemoto.class)
         )).thenThrow(new ResourceAccessException("Conexion rechazada"));
 
         ResponseStatusException error = assertThrows(
@@ -124,17 +124,14 @@ class AutorizacionFarmaciaTest {
     }
 
     private void configurarUsuario(String rol,boolean activo) {
-        when(cliente.postForEntity(
-            anyString(),any(),eq(AutorizacionFarmacia.UsuarioRemoto.class)
+        when(cliente.exchange(
+            anyString(),eq(HttpMethod.GET),any(),eq(AutorizacionFarmacia.UsuarioRemoto.class)
         )).thenReturn(ResponseEntity.ok(
-            new AutorizacionFarmacia.UsuarioRemoto(rol,activo)
+            new AutorizacionFarmacia.UsuarioRemoto("admin@sanmarcos.com",rol,activo)
         ));
     }
 
     private String credenciales() {
-        String datos = "admin@sanmarcos.com:clave-de-prueba";
-        return "Basic " + Base64.getEncoder().encodeToString(
-            datos.getBytes(StandardCharsets.UTF_8)
-        );
+        return "Bearer token-de-prueba";
     }
 }

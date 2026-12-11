@@ -1,7 +1,7 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Routes,Route,useNavigate} from "react-router-dom";
 import type {Sesion} from "./datos/usuarios";
-import {limpiarCredencialesReservas} from "./datos/citasApi";
+import {limpiarSesionJwt,tieneSesionJwt} from "./datos/sesionJwt";
 import Encabezado from "./componentes/organismos/Encabezado";
 import AccesoReservas from "./componentes/organismos/AccesoReservas";
 import Inicio from "./paginas/Inicio";
@@ -23,19 +23,38 @@ function App() {
   const [sesion,setSesion] = useState<Sesion | null>(() => {
     const sesionGuardada = localStorage.getItem("sesionSanMarcos");
 
-    if (!sesionGuardada) {
+    if (!sesionGuardada || !tieneSesionJwt()) {
+      localStorage.removeItem("sesionSanMarcos");
       return null;
     }
 
     try {
       return JSON.parse(sesionGuardada) as Sesion;
     } catch {
+      localStorage.removeItem("sesionSanMarcos");
+      limpiarSesionJwt();
       return null;
     }
   });
 
+  useEffect(() => {
+    function finalizarSesion() {
+      limpiarSesionJwt();
+      localStorage.removeItem("sesionSanMarcos");
+      localStorage.removeItem("destinoSanMarcos");
+      setSesion(null);
+      navigate("/login",{replace: true});
+    }
+
+    window.addEventListener("sesionJwtInvalida",finalizarSesion);
+
+    return () => {
+      window.removeEventListener("sesionJwtInvalida",finalizarSesion);
+    };
+  },[navigate]);
+
   function cerrarSesion() {
-    limpiarCredencialesReservas();
+    limpiarSesionJwt();
     localStorage.removeItem("sesionSanMarcos");
     localStorage.removeItem("destinoSanMarcos");
     setSesion(null);

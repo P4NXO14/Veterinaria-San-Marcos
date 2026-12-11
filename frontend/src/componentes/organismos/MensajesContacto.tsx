@@ -1,6 +1,6 @@
 import {useEffect,useState} from "react";
 import type {Sesion} from "../../datos/usuarios";
-import type {CredencialesContacto,MensajeContacto as Mensaje} from "../../datos/mensajesContacto";
+import type {MensajeContacto as Mensaje} from "../../datos/mensajesContacto";
 import {obtenerMensajesContacto,atenderMensajeContacto,eliminarMensajeContacto,responderMensajeContacto} from "../../datos/mensajesContacto";
 
 interface MensajesContactoProps {
@@ -9,7 +9,6 @@ interface MensajesContactoProps {
 
 function MensajesContacto({sesion}: MensajesContactoProps) {
     const [mensajes,setMensajes] = useState<Mensaje[]>([]);
-    const [clave,setClave] = useState("");
     const [cargando,setCargando] = useState(false);
     const [consultado,setConsultado] = useState(false);
     const [procesando,setProcesando] = useState(false);
@@ -22,49 +21,22 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
 
     useEffect(() => {
         setMensajes([]);
-        setClave("");
         setConsultado(false);
         setIdRespondiendo(null);
         setTextoRespuesta("");
         setError("");
         setAviso("");
-    },[sesion?.correo]);
-
-    function cambiarClave(valor: string) {
-        setClave(valor);
-        setMensajes([]);
-        setConsultado(false);
-        setIdRespondiendo(null);
-        setTextoRespuesta("");
-        setError("");
-        setAviso("");
-    }
-
-    function obtenerCredenciales(): CredencialesContacto | null {
-        if (!sesion || !esPersonal) {
-            setError("No tienes permisos para consultar estos mensajes");
-            return null;
+        if (esPersonal) {
+            void actualizarMensajes();
         }
-
-        if (clave.length < 4 || clave.length > 10) {
-            setError("Ingresa tu contraseña de 4 a 10 caracteres");
-            return null;
-        }
-
-        return {
-            correo: sesion.correo,
-            password: clave
-        };
-    }
+    },[sesion?.correo,esPersonal]);
 
     async function actualizarMensajes() {
         if (cargando || procesando) {
             return;
         }
 
-        const credenciales = obtenerCredenciales();
-
-        if (!credenciales) {
+        if (!esPersonal) {
             return;
         }
 
@@ -73,7 +45,7 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
         setAviso("");
 
         try {
-            const datos = await obtenerMensajesContacto(credenciales);
+            const datos = await obtenerMensajesContacto();
             setMensajes(datos);
             setConsultado(true);
         } catch (error) {
@@ -110,9 +82,7 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
             return;
         }
 
-        const credenciales = obtenerCredenciales();
-
-        if (!credenciales) {
+        if (!esPersonal) {
             return;
         }
 
@@ -128,11 +98,10 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
         try {
             await responderMensajeContacto(
                 id,
-                textoRespuesta.trim(),
-                credenciales
+                textoRespuesta.trim()
             );
 
-            const datos = await obtenerMensajesContacto(credenciales);
+            const datos = await obtenerMensajesContacto();
             setMensajes(datos);
             cerrarRespuesta();
             setAviso("Respuesta guardada correctamente");
@@ -152,9 +121,7 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
             return;
         }
 
-        const credenciales = obtenerCredenciales();
-
-        if (!credenciales) {
+        if (!esPersonal) {
             return;
         }
 
@@ -163,8 +130,8 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
         setAviso("");
 
         try {
-            await atenderMensajeContacto(id,credenciales);
-            const datos = await obtenerMensajesContacto(credenciales);
+            await atenderMensajeContacto(id);
+            const datos = await obtenerMensajesContacto();
             setMensajes(datos);
             setAviso("Mensaje marcado como atendido");
         } catch (error) {
@@ -183,9 +150,7 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
             return;
         }
 
-        const credenciales = obtenerCredenciales();
-
-        if (!credenciales) {
+        if (!esPersonal) {
             return;
         }
 
@@ -198,8 +163,8 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
         setAviso("");
 
         try {
-            await eliminarMensajeContacto(id,credenciales);
-            const datos = await obtenerMensajesContacto(credenciales);
+            await eliminarMensajeContacto(id);
+            const datos = await obtenerMensajesContacto();
             setMensajes(datos);
 
             if (idRespondiendo === id) {
@@ -229,26 +194,6 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
             </div>
 
             <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
-                <div>
-                    <label htmlFor="claveGestionContacto" className="form-label">
-                        Contraseña para gestionar mensajes:
-                    </label>
-
-                    <input
-                        id="claveGestionContacto"
-                        type="password"
-                        className="form-control"
-                        style={{maxWidth: "300px"}}
-                        autoComplete="current-password"
-                        minLength={4}
-                        maxLength={10}
-                        value={clave}
-                        onChange={(e) => cambiarClave(e.target.value)}
-                        disabled={cargando || procesando}
-                        placeholder="Ingresa tu contraseña"
-                    />
-                </div>
-
                 <button
                     type="button"
                     className="btn btn-primary"
@@ -272,7 +217,7 @@ function MensajesContacto({sesion}: MensajesContactoProps) {
             )}
 
             {!consultado && !cargando && (
-                <p>Ingresa tu contraseña y selecciona Actualizar mensajes</p>
+                <p>Selecciona Actualizar mensajes para consultar nuevamente</p>
             )}
 
             {cargando && (

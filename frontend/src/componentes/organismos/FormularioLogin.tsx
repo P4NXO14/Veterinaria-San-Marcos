@@ -3,7 +3,6 @@ import type {FormEvent} from "react";
 import {useLocation,useNavigate} from "react-router-dom";
 import CampoFormulario from "../moleculas/CampoFormulario";
 import {iniciarSesionUsuario} from "../../datos/usuariosApi";
-import {guardarCredencialesReservas} from "../../datos/citasApi";
 import type {Sesion} from "../../datos/usuarios";
 
 interface FormularioLoginProps {
@@ -18,11 +17,11 @@ function FormularioLogin({onIniciarSesion}: FormularioLoginProps) {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const [correo, setCorreo] = useState("");
-    const [password, setPassword] = useState("");
-    const [mensaje, setMensaje] = useState("");
-    const [tipoMensaje, setTipoMensaje] = useState<"error" | "exito">("error");
-    const [ingresando, setIngresando] = useState(false);
+    const [correo,setCorreo] = useState("");
+    const [password,setPassword] = useState("");
+    const [mensaje,setMensaje] = useState("");
+    const [tipoMensaje,setTipoMensaje] = useState<"error" | "exito">("error");
+    const [ingresando,setIngresando] = useState(false);
 
     function mostrarError(texto: string) {
         setMensaje(texto);
@@ -57,9 +56,9 @@ function FormularioLogin({onIniciarSesion}: FormularioLoginProps) {
                 password
             });
 
-            guardarCredencialesReservas(sesion.correo,password);
-            localStorage.setItem("sesionSanMarcos", JSON.stringify(sesion));
+            localStorage.setItem("sesionSanMarcos",JSON.stringify(sesion));
             onIniciarSesion(sesion);
+            setPassword("");
 
             setMensaje(`Bienvenido ${sesion.nombre} Inicio de sesion correcto`);
             setTipoMensaje("exito");
@@ -81,8 +80,8 @@ function FormularioLogin({onIniciarSesion}: FormularioLoginProps) {
             }
 
             window.setTimeout(() => {
-                navigate(destino, {replace: true});
-            }, 800);
+                navigate(destino,{replace: true});
+            },800);
         } catch (error) {
             mostrarError(error instanceof Error ? error.message : "Error al iniciar sesion");
         } finally {

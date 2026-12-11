@@ -1,8 +1,7 @@
-import {useState} from "react";
-import type {FormEvent} from "react";
+import {useEffect,useState} from "react";
 import type {Sesion,DatosEdicionPersonal,DatosNuevoPersonal} from "../datos/usuarios";
 import {cambiarEstadoPersonalAdministrador,crearPersonalAdministrador,editarPersonalAdministrador,eliminarClienteAdministrador,eliminarPersonalAdministrador,listarUsuariosAdministrador} from "../datos/usuariosAdminApi";
-import type {CredencialesAdministrador,UsuarioAdministracion} from "../datos/usuariosAdminApi";
+import type {UsuarioAdministracion} from "../datos/usuariosAdminApi";
 import FormularioEditarPersonal from "../componentes/organismos/FormularioEditarPersonal";
 import FormularioAgregarPersonal from "../componentes/organismos/FormularioAgregarPersonal";
 import ServiciosDestacadosAdmin from "../componentes/organismos/ServiciosDestacadosAdmin";
@@ -13,7 +12,6 @@ interface AdministracionProps {
 
 function Administracion({sesion}: AdministracionProps) {
   const [usuarios,setUsuarios] = useState<UsuarioAdministracion[]>([]);
-  const [clave,setClave] = useState("");
   const [autorizado,setAutorizado] = useState(false);
   const [mensaje,setMensaje] = useState("");
   const [tipoMensaje,setTipoMensaje] = useState<"exito" | "error">("error");
@@ -28,35 +26,14 @@ function Administracion({sesion}: AdministracionProps) {
     setTipoMensaje(tipo);
   }
 
-  function obtenerCredenciales(): CredencialesAdministrador | null {
-    if (!sesion || sesion.rol !== "admin" || !clave) {
-      mostrarMensaje("Debes ingresar la contraseña del administrador","error");
-      return null;
+  useEffect(() => {
+    if (sesion?.rol === "admin") {
+      void cargarUsuarios();
     }
+  },[sesion?.correo,sesion?.rol]);
 
-    return {correo: sesion.correo,password: clave};
-  }
-
-  function cambiarClave(valor: string) {
-    setClave(valor);
-    setAutorizado(false);
-    setUsuarios([]);
-    setUsuarioEditando(null);
-    setMostrarAgregar(false);
-    setClientePorEliminar(null);
-    setMensaje("");
-  }
-
-  async function cargarUsuarios(evento?: FormEvent<HTMLFormElement>) {
-    evento?.preventDefault();
-
-    if (cargando || procesando) {
-      return;
-    }
-
-    const credenciales = obtenerCredenciales();
-
-    if (!credenciales) {
+  async function cargarUsuarios() {
+    if (cargando || procesando || sesion?.rol !== "admin") {
       return;
     }
 
@@ -64,7 +41,7 @@ function Administracion({sesion}: AdministracionProps) {
     setMensaje("");
 
     try {
-      const datos = await listarUsuariosAdministrador(credenciales);
+      const datos = await listarUsuariosAdministrador();
 
       setUsuarios(datos);
       setAutorizado(true);
@@ -72,7 +49,6 @@ function Administracion({sesion}: AdministracionProps) {
     } catch (error) {
       setAutorizado(false);
       setUsuarios([]);
-      setClave("");
       mostrarMensaje(
         error instanceof Error
           ? error.message
@@ -85,16 +61,10 @@ function Administracion({sesion}: AdministracionProps) {
   }
 
   async function ejecutarOperacion(
-    operacion: (credenciales: CredencialesAdministrador) => Promise<void>,
+    operacion: () => Promise<void>,
     confirmacion: string
   ): Promise<boolean> {
     if (procesando || cargando || !autorizado) {
-      return false;
-    }
-
-    const credenciales = obtenerCredenciales();
-
-    if (!credenciales) {
       return false;
     }
 
@@ -102,10 +72,10 @@ function Administracion({sesion}: AdministracionProps) {
     setMensaje("");
 
     try {
-      await operacion(credenciales);
+      await operacion();
 
       try {
-        setUsuarios(await listarUsuariosAdministrador(credenciales));
+        setUsuarios(await listarUsuariosAdministrador());
         mostrarMensaje(confirmacion,"exito");
       } catch {
         mostrarMensaje(
@@ -136,11 +106,10 @@ function Administracion({sesion}: AdministracionProps) {
     }
 
     await ejecutarOperacion(
-      async (credenciales) => {
+      async () => {
         await cambiarEstadoPersonalAdministrador(
           usuario.id,
-          !usuario.activo,
-          credenciales
+          !usuario.activo
         );
       },
       "Estado del personal actualizado correctamente"
@@ -160,7 +129,7 @@ function Administracion({sesion}: AdministracionProps) {
     }
 
     const correcto = await ejecutarOperacion(
-      (credenciales) => eliminarPersonalAdministrador(usuario.id,credenciales),
+      () => eliminarPersonalAdministrador(usuario.id),
       "Cuenta del personal eliminada correctamente"
     );
 
@@ -176,7 +145,7 @@ function Administracion({sesion}: AdministracionProps) {
     }
 
     const correcto = await ejecutarOperacion(
-      (credenciales) => eliminarClienteAdministrador(usuario.id,credenciales),
+      () => eliminarClienteAdministrador(usuario.id),
       "Cuenta del cliente eliminada correctamente"
     );
 
@@ -203,11 +172,10 @@ function Administracion({sesion}: AdministracionProps) {
     }
 
     const correcto = await ejecutarOperacion(
-      async (credenciales) => {
+      async () => {
         await editarPersonalAdministrador(
           usuarioEditando.id,
-          datos,
-          credenciales
+          datos
         );
       },
       "Datos del personal actualizados correctamente"
@@ -226,8 +194,8 @@ function Administracion({sesion}: AdministracionProps) {
 
   async function guardarNuevoPersonal(datos: DatosNuevoPersonal) {
     const correcto = await ejecutarOperacion(
-      async (credenciales) => {
-        await crearPersonalAdministrador(datos,credenciales);
+      async () => {
+        await crearPersonalAdministrador(datos);
       },
       "Cuenta del personal creada correctamente"
     );
@@ -254,36 +222,9 @@ function Administracion({sesion}: AdministracionProps) {
         El administrador puede gestionar las cuentas del personal de la veterinaria
       </p>
 
-      <form
-        className="mb-3"
-        onSubmit={(evento) => {void cargarUsuarios(evento);}}
-      >
-        <label htmlFor="claveAdministrador" className="form-label">
-          Contraseña del administrador
-        </label>
-
-        <div className="d-flex flex-wrap gap-2">
-          <input
-            id="claveAdministrador"
-            type="password"
-            className="form-control"
-            style={{maxWidth: "300px"}}
-            autoComplete="current-password"
-            placeholder="Ingresa tu contraseña"
-            value={clave}
-            onChange={(evento) => cambiarClave(evento.target.value)}
-            disabled={cargando || procesando}
-          />
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={cargando || procesando}
-          >
-            {cargando ? "Cargando usuarios" : "Cargar usuarios"}
-          </button>
-        </div>
-      </form>
+      {cargando && (
+        <p role="status">Cargando usuarios</p>
+      )}
 
       {mensaje && (
         <p
@@ -431,7 +372,7 @@ function Administracion({sesion}: AdministracionProps) {
             </table>
           </div>
 
-          <ServiciosDestacadosAdmin credenciales={{correo: sesion.correo,password: clave}} />
+          <ServiciosDestacadosAdmin />
         </>
       )}
     </main>

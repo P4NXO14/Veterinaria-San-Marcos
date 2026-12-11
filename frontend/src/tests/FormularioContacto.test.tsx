@@ -33,8 +33,7 @@ function mostrarFormulario() {
 function completarFormulario(
     nombre: string,
     correo: string,
-    comentario: string,
-    password = ""
+    comentario: string
 ) {
     fireEvent.change(
         screen.getByLabelText("Nombre:"),{
@@ -54,11 +53,6 @@ function completarFormulario(
         }
     );
 
-    fireEvent.change(
-        screen.getByLabelText("Contraseña para enviar la consulta:"),{
-            target: {value: password}
-        }
-    );
 }
 
 function enviarFormulario() {
@@ -76,7 +70,7 @@ describe("Formulario de Contacto",() => {
         expect(screen.getByLabelText("Nombre:")).toBeInTheDocument();
         expect(screen.getByLabelText("Correo electronico:")).toBeInTheDocument();
         expect(screen.getByLabelText("Comentario:")).toBeInTheDocument();
-        expect(screen.getByLabelText("Contraseña para enviar la consulta:")).toBeInTheDocument();
+        expect(screen.queryByLabelText("Contraseña para enviar la consulta:")).not.toBeInTheDocument();
 
         expect(
             screen.getByRole("button",{
@@ -102,8 +96,7 @@ describe("Formulario de Contacto",() => {
         completarFormulario(
             "Francisco",
             "correo-invalido",
-            "Necesito consultar por una vacuna",
-            "Clave123"
+            "Necesito consultar por una vacuna"
         );
 
         enviarFormulario();
@@ -115,7 +108,7 @@ describe("Formulario de Contacto",() => {
         expect(guardarMensajeContacto).not.toHaveBeenCalled();
     });
 
-    it("rechaza el envio sin contraseña",() => {
+    it("permite el envio sin solicitar otra contraseña",() => {
         mostrarFormulario();
 
         completarFormulario(
@@ -126,11 +119,7 @@ describe("Formulario de Contacto",() => {
 
         enviarFormulario();
 
-        expect(
-            screen.getByRole("alert")
-        ).toHaveTextContent("La contraseña debe tener entre 4 y 10 caracteres");
-
-        expect(guardarMensajeContacto).not.toHaveBeenCalled();
+        expect(guardarMensajeContacto).toHaveBeenCalledTimes(1);
     });
 
     it("envia correctamente un mensaje valido",() => {
@@ -139,8 +128,7 @@ describe("Formulario de Contacto",() => {
         completarFormulario(
             "Francisco",
             "consulta@gmail.com",
-            "Necesito reservar una consulta",
-            "Clave123"
+            "Necesito reservar una consulta"
         );
 
         enviarFormulario();
@@ -151,9 +139,6 @@ describe("Formulario de Contacto",() => {
             nombre: "Francisco",
             correo: "consulta@gmail.com",
             comentario: "Necesito reservar una consulta"
-        },{
-            correo: "cliente@gmail.com",
-            password: "Clave123"
         });
     });
 });

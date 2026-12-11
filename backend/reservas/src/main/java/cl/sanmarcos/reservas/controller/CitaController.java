@@ -3,6 +3,11 @@ package cl.sanmarcos.reservas.controller;
 import cl.sanmarcos.reservas.model.Cita;
 import cl.sanmarcos.reservas.service.AutorizacionReservas;
 import cl.sanmarcos.reservas.service.CitaService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.persistence.PersistenceException;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataAccessException;
@@ -31,6 +36,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/citas")
 @CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "Reservas veterinarias",description = "Gestion de citas y disponibilidad de horarios")
 public class CitaController {
     private final CitaService service;
     private final AutorizacionReservas autorizacion;
@@ -40,6 +46,8 @@ public class CitaController {
         this.autorizacion = autorizacion;
     }
 
+    @Operation(summary = "Consultar horarios ocupados")
+    @ApiResponse(responseCode = "200",description = "Ocupaciones obtenidas correctamente")
     @GetMapping("/ocupaciones")
     public List<Ocupacion> listarOcupaciones() {
         return service.listar().stream()
@@ -56,9 +64,17 @@ public class CitaController {
             .toList();
     }
 
+    @Operation(summary = "Listar citas veterinarias")
+    @ApiResponse(responseCode = "200",description = "Citas obtenidas correctamente")
+    @ApiResponse(responseCode = "401",description = "Credenciales invalidas")
+    @ApiResponse(responseCode = "403",description = "Acceso denegado")
+    @ApiResponse(responseCode = "503",description = "Microservicio Usuarios no disponible")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping
     public List<Cita> listar(
+        @Parameter(description = "Correo del cliente propietario de las citas")
         @RequestParam(required = false) String propietario,
+        @Parameter(hidden = true)
         @RequestHeader(value = HttpHeaders.AUTHORIZATION,required = false) String credenciales
     ) {
         if (propietario != null && !propietario.isBlank()) {
@@ -75,9 +91,17 @@ public class CitaController {
         return service.listar();
     }
 
+    @Operation(summary = "Buscar cita por ID")
+    @ApiResponse(responseCode = "200",description = "Cita encontrada correctamente")
+    @ApiResponse(responseCode = "401",description = "Credenciales invalidas")
+    @ApiResponse(responseCode = "403",description = "Acceso denegado")
+    @ApiResponse(responseCode = "404",description = "Cita no encontrada")
+    @ApiResponse(responseCode = "503",description = "Microservicio Usuarios no disponible")
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/{id}")
     public Cita buscar(
         @PathVariable Long id,
+        @Parameter(hidden = true)
         @RequestHeader(value = HttpHeaders.AUTHORIZATION,required = false) String credenciales
     ) {
         AutorizacionReservas.Identidad usuario = autorizacion.exigirUsuario(credenciales);
@@ -91,9 +115,18 @@ public class CitaController {
         return cita;
     }
 
+    @Operation(summary = "Crear una reserva veterinaria",description = "Operacion exclusiva para clientes registrados")
+    @ApiResponse(responseCode = "201",description = "Reserva creada correctamente")
+    @ApiResponse(responseCode = "400",description = "Datos u horario invalidos")
+    @ApiResponse(responseCode = "401",description = "Credenciales invalidas")
+    @ApiResponse(responseCode = "403",description = "Acceso denegado")
+    @ApiResponse(responseCode = "409",description = "Horario ocupado o conflicto de concurrencia")
+    @ApiResponse(responseCode = "503",description = "Microservicio requerido no disponible")
+    @SecurityRequirement(name = "bearerAuth")
     @PostMapping
     public ResponseEntity<Cita> guardar(
         @Valid @RequestBody Cita cita,
+        @Parameter(hidden = true)
         @RequestHeader(value = HttpHeaders.AUTHORIZATION,required = false) String credenciales
     ) {
         AutorizacionReservas.Identidad cliente = autorizacion.exigirCliente(credenciales);
@@ -104,19 +137,38 @@ public class CitaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(guardada);
     }
 
+    @Operation(summary = "Actualizar una reserva veterinaria",description = "Permite gestionar los datos y el estado de una cita")
+    @ApiResponse(responseCode = "200",description = "Reserva actualizada correctamente")
+    @ApiResponse(responseCode = "400",description = "Datos u horario invalidos")
+    @ApiResponse(responseCode = "401",description = "Credenciales invalidas")
+    @ApiResponse(responseCode = "403",description = "Acceso denegado")
+    @ApiResponse(responseCode = "404",description = "Cita no encontrada")
+    @ApiResponse(responseCode = "409",description = "Conflicto de horario o estado")
+    @ApiResponse(responseCode = "503",description = "Microservicio requerido no disponible")
+    @SecurityRequirement(name = "bearerAuth")
     @PutMapping("/{id}")
     public Cita actualizar(
         @PathVariable Long id,
         @Valid @RequestBody Cita cita,
+        @Parameter(hidden = true)
         @RequestHeader(value = HttpHeaders.AUTHORIZATION,required = false) String credenciales
     ) {
         autorizacion.exigirPersonal(credenciales);
         return service.actualizar(id,cita);
     }
 
+    @Operation(summary = "Eliminar una reserva veterinaria")
+    @ApiResponse(responseCode = "204",description = "Reserva eliminada correctamente")
+    @ApiResponse(responseCode = "401",description = "Credenciales invalidas")
+    @ApiResponse(responseCode = "403",description = "Acceso denegado")
+    @ApiResponse(responseCode = "404",description = "Cita no encontrada")
+    @ApiResponse(responseCode = "409",description = "No se puede eliminar una cita atendida")
+    @ApiResponse(responseCode = "503",description = "Microservicio Usuarios no disponible")
+    @SecurityRequirement(name = "bearerAuth")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
         @PathVariable Long id,
+        @Parameter(hidden = true)
         @RequestHeader(value = HttpHeaders.AUTHORIZATION,required = false) String credenciales
     ) {
         autorizacion.exigirPersonal(credenciales);

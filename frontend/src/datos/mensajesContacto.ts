@@ -1,3 +1,5 @@
+import {obtenerAutorizacionJwt,invalidarSesionJwt} from "./sesionJwt";
+
 export interface MensajeContacto {
     id: number;
     nombre: string;
@@ -9,11 +11,6 @@ export interface MensajeContacto {
     respuesta: string;
     respondidoPor: string;
     fechaRespuesta: string | null;
-}
-
-export interface CredencialesContacto {
-    correo: string;
-    password: string;
 }
 
 interface ContactoApi {
@@ -48,20 +45,19 @@ function convertirMensaje(contacto: ContactoApi): MensajeContacto {
     };
 }
 
-function obtenerAutorizacion(credenciales: CredencialesContacto): string {
-    const bytes = new TextEncoder().encode(`${credenciales.correo}:${credenciales.password}`);
-    const base64 = btoa(Array.from(bytes,(byte) => String.fromCharCode(byte)).join(""));
-    return `Basic ${base64}`;
-}
-
 async function verificarRespuesta(respuesta: Response): Promise<void> {
     if (respuesta.ok) {
         return;
     }
 
+    if (respuesta.status === 401) {
+        invalidarSesionJwt();
+        throw new Error("Tu sesion ha expirado, vuelve a iniciar sesion");
+    }
+
     const mensajes: Record<number,string> = {
         400: "Los datos enviados no son validos",
-        401: "Correo o contraseña incorrectos",
+        401: "Credenciales invalidas",
         403: "No tienes permisos para realizar esta operacion",
         404: "El mensaje solicitado no existe",
         500: "Ocurrio un error interno en Contacto",
@@ -71,41 +67,42 @@ async function verificarRespuesta(respuesta: Response): Promise<void> {
     throw new Error(mensajes[respuesta.status] ?? `Error HTTP ${respuesta.status}`);
 }
 
-export async function obtenerMensajesContacto(credenciales: CredencialesContacto): Promise<MensajeContacto[]> {
+export async function obtenerMensajesContacto(): Promise<MensajeContacto[]> {
     const respuesta = await fetch(API_URL,{
         headers: {
-            Authorization: obtenerAutorizacion(credenciales)
+            Authorization: obtenerAutorizacionJwt()
         },
         cache: "no-store"
     });
 
     await verificarRespuesta(respuesta);
-    const contactos = (await respuesta.json()) as ContactoApi[];
+
+    const contactos = await respuesta.json() as ContactoApi[];
+
     return contactos.map(convertirMensaje);
 }
 
-export async function obtenerMisMensajesContacto(credenciales: CredencialesContacto): Promise<MensajeContacto[]> {
+export async function obtenerMisMensajesContacto(): Promise<MensajeContacto[]> {
     const respuesta = await fetch(`${API_URL}/mis-mensajes`,{
         headers: {
-            Authorization: obtenerAutorizacion(credenciales)
+            Authorization: obtenerAutorizacionJwt()
         },
         cache: "no-store"
     });
 
     await verificarRespuesta(respuesta);
-    const contactos = (await respuesta.json()) as ContactoApi[];
+
+    const contactos = await respuesta.json() as ContactoApi[];
+
     return contactos.map(convertirMensaje);
 }
 
-export async function guardarMensajeContacto(
-    datos: NuevoMensaje,
-    credenciales: CredencialesContacto
-): Promise<MensajeContacto> {
+export async function guardarMensajeContacto(datos: NuevoMensaje): Promise<MensajeContacto> {
     const respuesta = await fetch(API_URL,{
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            Authorization: obtenerAutorizacion(credenciales)
+            Authorization: obtenerAutorizacionJwt()
         },
         body: JSON.stringify({
             nombreCompleto: datos.nombre,
@@ -115,34 +112,29 @@ export async function guardarMensajeContacto(
     });
 
     await verificarRespuesta(respuesta);
-    return convertirMensaje((await respuesta.json()) as ContactoApi);
+
+    return convertirMensaje(await respuesta.json() as ContactoApi);
 }
 
-export async function atenderMensajeContacto(
-    id: number,
-    credenciales: CredencialesContacto
-): Promise<MensajeContacto> {
+export async function atenderMensajeContacto(id: number): Promise<MensajeContacto> {
     const respuesta = await fetch(`${API_URL}/${id}`,{
         method: "PUT",
         headers: {
-            Authorization: obtenerAutorizacion(credenciales)
+            Authorization: obtenerAutorizacionJwt()
         }
     });
 
     await verificarRespuesta(respuesta);
-    return convertirMensaje((await respuesta.json()) as ContactoApi);
+
+    return convertirMensaje(await respuesta.json() as ContactoApi);
 }
 
-export async function responderMensajeContacto(
-    id: number,
-    texto: string,
-    credenciales: CredencialesContacto
-): Promise<MensajeContacto> {
+export async function responderMensajeContacto(id: number,texto: string): Promise<MensajeContacto> {
     const respuesta = await fetch(`${API_URL}/${id}/respuesta`,{
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
-            Authorization: obtenerAutorizacion(credenciales)
+            Authorization: obtenerAutorizacionJwt()
         },
         body: JSON.stringify({
             respuesta: texto
@@ -150,17 +142,15 @@ export async function responderMensajeContacto(
     });
 
     await verificarRespuesta(respuesta);
-    return convertirMensaje((await respuesta.json()) as ContactoApi);
+
+    return convertirMensaje(await respuesta.json() as ContactoApi);
 }
 
-export async function eliminarMensajeContacto(
-    id: number,
-    credenciales: CredencialesContacto
-): Promise<void> {
+export async function eliminarMensajeContacto(id: number): Promise<void> {
     const respuesta = await fetch(`${API_URL}/${id}`,{
         method: "DELETE",
         headers: {
-            Authorization: obtenerAutorizacion(credenciales)
+            Authorization: obtenerAutorizacionJwt()
         }
     });
 

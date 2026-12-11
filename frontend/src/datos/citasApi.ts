@@ -1,3 +1,5 @@
+import {obtenerAutorizacionJwt,invalidarSesionJwt} from "./sesionJwt";
+
 export interface CitaServidor {
     id: number;
     propietario: string;
@@ -16,11 +18,6 @@ export interface CitaServidor {
 
 export type NuevaCita = Omit<CitaServidor,"id" | "estado" | "fechaPropuesta" | "horaPropuesta">;
 
-interface CredencialesReservas {
-    correo: string;
-    password: string;
-}
-
 interface OcupacionServidor {
     servicio: string;
     profesional: string;
@@ -37,16 +34,6 @@ interface SesionGuardada {
 }
 
 const URL_CITAS = "http://localhost:8082/api/citas";
-let credenciales: CredencialesReservas | null = null;
-
-export function guardarCredencialesReservas(correo: string,password: string): void {
-    credenciales = {correo: correo.trim().toLowerCase(),password};
-}
-
-export function limpiarCredencialesReservas(): void {
-    credenciales = null;
-}
-
 function obtenerSesion(): SesionGuardada | null {
     const datos = localStorage.getItem("sesionSanMarcos");
 
@@ -62,39 +49,18 @@ function obtenerSesion(): SesionGuardada | null {
     }
 }
 
-async function obtenerAutorizacion(): Promise<string> {
-    const sesion = obtenerSesion();
-
-    if (!sesion) {
-        limpiarCredencialesReservas();
-        throw new Error("Debes iniciar sesion para consultar o modificar tus citas");
-    }
-
-    const correo = sesion.correo.trim().toLowerCase();
-
-    if (!credenciales || credenciales.correo !== correo) {
-        limpiarCredencialesReservas();
-        throw new Error("Debes ingresar tu contraseña en la seccion de Reservas para continuar");
-    }
-
-    const bytes = new TextEncoder().encode(`${credenciales.correo}:${credenciales.password}`);
-    const contenido = Array.from(bytes,(byte) => String.fromCharCode(byte)).join("");
-
-    return `Basic ${btoa(contenido)}`;
-}
-
 async function verificarRespuesta(respuesta: Response): Promise<void> {
     if (respuesta.ok) {
         return;
     }
 
     if (respuesta.status === 401) {
-        limpiarCredencialesReservas();
+        invalidarSesionJwt();
     }
 
     const mensajes: Record<number,string> = {
         400: "Los datos de la cita no son validos",
-        401: "Correo o contraseña incorrectos, vuelve a autorizar Reservas",
+        401: "Tu sesion ha expirado, vuelve a iniciar sesion",
         403: "No tienes permisos para realizar esta operacion",
         404: "La cita solicitada ya no existe",
         409: "Existe un conflicto de horario o el estado de la cita cambio, actualiza el listado",
@@ -111,7 +77,7 @@ export async function obtenerTodasCitasServidor(): Promise<CitaServidor[]> {
 
     if (esPersonal) {
         const respuesta = await fetch(URL_CITAS,{
-            headers: {Authorization: await obtenerAutorizacion()},
+            headers: {Authorization: obtenerAutorizacionJwt()},
             cache: "no-store"
         });
 
@@ -136,7 +102,7 @@ export async function obtenerTodasCitasServidor(): Promise<CitaServidor[]> {
 
 export async function obtenerCitasServidor(propietario: string): Promise<CitaServidor[]> {
     const respuesta = await fetch(`${URL_CITAS}?propietario=${encodeURIComponent(propietario)}`,{
-        headers: {Authorization: await obtenerAutorizacion()},
+        headers: {Authorization: obtenerAutorizacionJwt()},
         cache: "no-store"
     });
 
@@ -149,7 +115,7 @@ export async function crearCitaServidor(cita: NuevaCita): Promise<CitaServidor> 
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            Authorization: await obtenerAutorizacion()
+            Authorization: obtenerAutorizacionJwt()
         },
         body: JSON.stringify(cita)
     });
@@ -163,7 +129,7 @@ export async function actualizarCitaServidor(id: number,cita: CitaServidor): Pro
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
-            Authorization: await obtenerAutorizacion()
+            Authorization: obtenerAutorizacionJwt()
         },
         body: JSON.stringify(cita)
     });
@@ -175,7 +141,7 @@ export async function actualizarCitaServidor(id: number,cita: CitaServidor): Pro
 export async function eliminarCitaServidor(id: number): Promise<void> {
     const respuesta = await fetch(`${URL_CITAS}/${id}`,{
         method: "DELETE",
-        headers: {Authorization: await obtenerAutorizacion()}
+        headers: {Authorization: obtenerAutorizacionJwt()}
     });
 
     await verificarRespuesta(respuesta);

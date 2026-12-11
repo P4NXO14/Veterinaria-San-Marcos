@@ -1,3 +1,4 @@
+import {obtenerAutorizacionJwt,invalidarSesionJwt} from "./sesionJwt";
 import type {Servicio} from "./servicios";
 import type {Profesional,Turno} from "./profesionales";
 
@@ -116,17 +117,13 @@ return datos.map(convertirServicio);
 
 export async function cambiarServicioDestacadoServidor(
     codigo: string,
-    destacado: boolean,
-    credenciales: {correo: string;password: string}
+    destacado: boolean
 ): Promise<void> {
-const bytes = new TextEncoder().encode(`${credenciales.correo}:${credenciales.password}`);
-const base64 = btoa(Array.from(bytes,(byte) => String.fromCharCode(byte)).join(""));
-
 const respuesta = await fetch(`${URL_SERVICIOS}/codigo/${encodeURIComponent(codigo)}/destacado`,{
     method: "PATCH",
     headers: {
         "Content-Type": "application/json",
-        Authorization: `Basic ${base64}`
+        Authorization: obtenerAutorizacionJwt()
     },
     body: JSON.stringify({destacado})
 });
@@ -135,9 +132,13 @@ if (respuesta.ok) {
     return;
 }
 
+if (respuesta.status === 401) {
+    invalidarSesionJwt();
+}
+
 const mensajes: Record<number,string> = {
     400: "La solicitud no es valida",
-    401: "Correo o contraseña incorrectos",
+    401: "Tu sesion ha expirado, vuelve a iniciar sesion",
     403: "Solo el administrador puede modificar los destacados",
     404: "El servicio no existe",
     409: "Solo puedes destacar hasta 6 servicios",
